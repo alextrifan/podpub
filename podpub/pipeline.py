@@ -658,12 +658,14 @@ def episode_status(episode: str) -> dict:
     published = _load_published(store)
     steps = {"audio": _existing_audio(store) is not None}
     steps.update({name.split(".")[0]: store.exists(name) for name in PREPARE_FILES})
-    prepared = all(steps.values())
     title = None
     if store.exists("metadata.json"):
         title = store.load_json("metadata.json").get("podcast", {}).get("title")
 
     is_published = bool(published.get("transistor_id") or published.get("youtube_id"))
+    # Після публікації аудіо й відео можна видалити з диска — випуск від цього
+    # не стає «непідготовленим».
+    prepared = all(steps.values()) or is_published
     # Записи, створені до веб-інтерфейсу, не мають прапорців під-кроків і позначки
     # відправки в Telegram — їх вважаємо завершеними, щоб нічого не дублювати.
     legacy = is_published and "transistor_status" not in published

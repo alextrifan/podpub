@@ -417,8 +417,14 @@ function panelReview(d) {
         : ""
     }
     <div class="media">
-      <figure><video controls preload="metadata" src="/media/${enc(d.id)}/video.mp4?v=${d.media_version}"></video>
-        <figcaption>Відео для YouTube — перемотай у кілька місць і перевір звук.</figcaption></figure>
+      ${
+        d.steps.video
+          ? `<figure><video controls preload="metadata" src="/media/${enc(d.id)}/video.mp4?v=${d.media_version}"></video>
+        <figcaption>Відео для YouTube — перемотай у кілька місць і перевір звук.</figcaption></figure>`
+          : `<figure><figcaption>Відеофайл прибрано з диска після публікації.${
+              d.published?.youtube_url ? ` <a href="${esc(d.published.youtube_url)}" target="_blank" rel="noopener">Дивитися на YouTube ↗</a>` : ""
+            }</figcaption></figure>`
+      }
       <figure><img src="/media/${enc(d.id)}/thumbnail.jpg?v=${v}" alt="Обкладинка випуску для YouTube">
         <figcaption>Обкладинка для YouTube</figcaption></figure>
     </div>
