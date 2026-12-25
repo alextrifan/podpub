@@ -21,12 +21,16 @@ class YouTubeLoginTimeout(Exception):
     """Вхід у Google не завершили вчасно — повторювати автоматично немає сенсу."""
 
 
+class YouTubePlaylistNotFound(Exception):
+    """Плейлиста з назвою з config.yaml немає на каналі — потрібна дія людини."""
+
+
 # менше спроб і довший backoff, ніж деінде: повторний виклик тут часто означає
 # переаплоад великого відеофайлу, тож не варто ретраїти надто агресивно.
 _retry = retry(
     wait=wait_exponential(multiplier=2, min=4, max=60),
     stop=stop_after_attempt(3),
-    retry=retry_if_not_exception_type(YouTubeLoginTimeout),
+    retry=retry_if_not_exception_type((YouTubeLoginTimeout, YouTubePlaylistNotFound)),
     reraise=True,
 )
 
@@ -157,30 +161,42 @@ class YouTubeClient:
         media = MediaFileUpload(image_path, mimetype="image/jpeg")
         yt.thumbnails().set(videoId=video_id, media_body=media).execute()
 
-    def _find_or_create_playlist(self, yt, title: str) -> str:
-        request = yt.playlists().list(part="id,snippet", mine=True, maxResults=50)
+    def _find_playlist(self, yt, title: str) -> str:
+        """Шукає наявний плейлист за точною назвою. Новий НЕ створює: саме так колись
+        з'явився звичайний плейлист «д2 Дідів» замість подкастного «2d Дідів», і нові
+        випуски перестали потрапляти в YouTube Music. Краще зупинитись і пояснити."""
+        names = []
+        request = yt.playlists().list(part="id,snippet,status", mine=True, maxResults=50)
         while request is not None:
             resp = request.execute()
             for item in resp.get("items", []):
                 if item["snippet"]["title"] == title:
                     return item["id"]
+                podcast = item.get("status", {}).get("podcastStatus") == "enabled"
+                names.append(f"«{item['snippet']['title']}»" + (" (подкаст)" if podcast else ""))
             request = yt.playlists().list_next(request, resp)
-        created = yt.playlists().insert(
-            part="snippet,status",
-            body={"snippet": {"title": title}, "status": {"privacyStatus": "public"}},
-        ).execute()
-        return created["id"]
+        raise YouTubePlaylistNotFound(
+            f"На каналі немає плейлиста «{title}». Схоже, його перейменували. Наявні: "
+            f"{', '.join(names)}. Виправ назву в config.yaml (youtube → playlists) "
+            "і натисни «Спробувати ще раз»."
+        )
 
     @_retry
     def add_to_playlist(self, video_id: str, playlist_title: str) -> None:
+        from googleapiclient.errors import HttpError
+
         yt = self._service()
-        playlist_id = self._find_or_create_playlist(yt, playlist_title)
-        yt.playlistItems().insert(
-            part="snippet",
-            body={
-                "snippet": {
-                    "playlistId": playlist_id,
-                    "resourceId": {"kind": "youtube#video", "videoId": video_id},
-                }
-            },
-        ).execute()
+        playlist_id = self._find_playlist(yt, playlist_title)
+        snippet = {
+            "playlistId": playlist_id,
+            "resourceId": {"kind": "youtube#video", "videoId": video_id},
+            "position": 0,  # подкастні плейлисти каналу впорядковані від найновішого
+        }
+        try:
+            yt.playlistItems().insert(part="snippet", body={"snippet": snippet}).execute()
+        except HttpError as e:
+            # Плейлист з автоматичним сортуванням не приймає position — додаємо без неї.
+            if "manualSortRequired" not in str(e):
+                raise
+            snippet.pop("position")
+            yt.playlistItems().insert(part="snippet", body={"snippet": snippet}).execute()

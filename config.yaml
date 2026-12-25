@@ -1,7 +1,7 @@
 show:
-  transistor_show_id: "107abf31-df30-4d23-b609-8a2b9633094f"                 # TODO: ID шоу в Transistor (один фід, обидві серії)
+  transistor_show_id: "107abf31-df30-4d23-b609-8a2b9633094f"   # шоу в Transistor (один фід, обидві серії)
   language: "uk"
-  series:                                # умовні назви серій в межах одного фіду; обирається через --series
+  series:                                # серії в межах одного фіду: ключ → назва (автор у Transistor, підпис у заголовках)
     dicepunk: "Dicepunk"
     d2didiv: "d2 Дідів"
 
@@ -17,31 +17,28 @@ video:
     d2didiv: "assets/background_d2didiv.png"
 
 youtube:
-  category_id: "24"                      # 24 = Entertainment (уточнити за потреби)
-  privacy_status: "unlisted"             # стандартна політика: unlisted при publish, тоді вручну `podpub youtube-go-public`
+  category_id: "24"                      # 24 = Entertainment
+  privacy_status: "unlisted"             # спершу unlisted; публічним робиш кнопкою після перегляду (або одразу за розкладом)
   made_for_kids: false
   language: "uk"                         # Video Language + Title/Description Language
-  playlists:                              # плейлист за серією; створюється автоматично, якщо ще немає
+  playlists:                              # плейлист за серією — точна назва наявного ПОДКАСТНОГО плейлиста (новий не створюється)
     dicepunk: "Подкаст Олександра Тріфана"
-    d2didiv: "д2 Дідів"
+    d2didiv: "d2 Дідів"                   # латиницею «d2» — точна назва подкастного плейлиста на каналі
 
 telegram:
   channel_id: "@dicepunk"                # @username або числовий ID — НЕ url (Telegram Bot API вимагає саме такий формат)
   parse_mode: "HTML"
 
 claude:
-  model: "claude-sonnet-5"               # дефолт; для макс. якості метаданих можна claude-opus-4-8
+  model: "claude-sonnet-5"               # модель для ігор, описів і Telegram-поста
   max_tokens: 4000
-
-transcription:
-  provider: "whisper_api"                # whisper_api | deepgram | faster_whisper_local
 
 transistor:
   artwork_urls:                          # публічні URL кавер-зображень для episode[image_url]
     dicepunk: "https://raw.githubusercontent.com/alextrifan/podpub/main/assets/background_dicepunk.png"
     d2didiv: "https://raw.githubusercontent.com/alextrifan/podpub/main/assets/background_d2didiv.png"
 
-platforms:                               # show-level посилання (фолбек, поки deep link не резолвиться)
+platforms:                               # посилання на шоу на платформах (для Telegram-поста)
   spotify_show: "https://open.spotify.com/show/6Lo0hwD0ZK2UcHoXZs8neh"
   apple_show: "https://podcasts.apple.com/pl/podcast/%D0%BE%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80-%D1%82%D1%80%D1%96%D1%84%D0%B0%D0%BD/id1670763778"
   amazon_show: "https://music.amazon.com/podcasts/8ff02fea-7a74-4352-9eb7-e8fc4bf3ec5c/%D0%BE%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80-%D1%82%D1%80%D1%96%D1%84%D0%B0%D0%BD"

@@ -3,7 +3,6 @@ from __future__ import annotations
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Protocol
 
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -13,10 +12,6 @@ from .config import Config
 # бітрейт — якості достатньо для transcription) і склеюємо транскрипти по порядку.
 MAX_CHUNK_SECONDS = 600
 CHUNK_BITRATE = "64k"
-
-
-class Transcriber(Protocol):
-    def transcribe(self, audio_path: str, language: str = "uk") -> str: ...
 
 
 def _split_audio(audio_path: str, out_dir: Path) -> list[Path]:
@@ -48,7 +43,7 @@ def _format_ts(seconds: float) -> str:
 
 
 class WhisperAPITranscriber:
-    """OpenAI Whisper API (whisper-1). Найпростіший дефолт.
+    """OpenAI Whisper API (whisper-1).
 
     Довші епізоди (>~10 хв) перевищують ліміт запиту в 25MB — перед відправкою
     ріжемо на chunk'и через ffmpeg і склеюємо транскрипти по порядку.
@@ -82,33 +77,6 @@ class WhisperAPITranscriber:
         return [(seg.start, seg.text) for seg in segments]
 
 
-class DeepgramTranscriber:
-    """TODO: реалізувати через Deepgram (Nova підтримує українську)."""
-
-    def transcribe(self, audio_path: str, language: str = "uk") -> str:
-        raise NotImplementedError("DeepgramTranscriber ще не реалізовано")
-
-
-class FasterWhisperLocal:
-    """Локально, без марж. вартості. Потребує `pip install faster-whisper` (+ бажано GPU)."""
-
-    def __init__(self, model_size: str = "large-v3"):
-        self.model_size = model_size
-
-    def transcribe(self, audio_path: str, language: str = "uk") -> str:
-        from faster_whisper import WhisperModel
-
-        model = WhisperModel(self.model_size, device="auto", compute_type="auto")
-        segments, _ = model.transcribe(audio_path, language=language)
-        return " ".join(s.text.strip() for s in segments)
-
-
-def get_transcriber(config: Config) -> Transcriber:
-    provider = config.get("transcription", "provider", default="whisper_api")
-    if provider == "whisper_api":
-        return WhisperAPITranscriber()
-    if provider == "deepgram":
-        return DeepgramTranscriber()
-    if provider == "faster_whisper_local":
-        return FasterWhisperLocal()
-    raise ValueError(f"Unknown transcription provider: {provider}")
+def get_transcriber(config: Config) -> WhisperAPITranscriber:
+    """Єдиний робочий варіант — OpenAI Whisper API (OPENAI_API_KEY у .env)."""
+    return WhisperAPITranscriber()
